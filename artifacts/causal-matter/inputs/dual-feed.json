@@ -1,0 +1,21 @@
+{
+  "side": 32,
+  "seed": 99,
+  "pulses": [
+    {
+      "duration": 0.011,
+      "baths": [
+        [0, 1, 0], null, null, null,
+        null, [1, 0, 1], null, null,
+        null, null, null, null,
+        null, null, null, null,
+        null, null, null, null,
+        null, null, null, null
+      ]
+    },
+    {
+      "duration": 0.264,
+      "uniform": [0.54, 0.80, 0.60]
+    }
+  ]
+}

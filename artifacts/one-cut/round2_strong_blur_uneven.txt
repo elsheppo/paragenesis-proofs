@@ -1,0 +1,36 @@
+600 4.7 2.1 3.2 0.9 1.0 0.0 NaN NaN 7.2 6.6 3.4 12.8
+601 2.3 8.6 2.1 2.0 5.2 0.0 NaN NaN 40.9 49.0 45.5 19.3
+602 3.3 6.6 2.5 1.7 3.5 13.2 100.0 100.0 89.5 75.7 70.2 16.1
+603 2.6 10.8 8.5 6.4 7.7 7.4 100.0 100.0 81.2 79.6 79.7 27.8
+604 2.8 9.7 3.4 4.9 7.5 0.0 NaN NaN 57.3 65.6 61.4 52.2
+605 4.0 3.7 2.4 2.7 3.0 13.9 100.0 59.6 61.3 20.1 1.9 30.7
+606 2.5 9.4 4.2 3.1 6.2 19.2 100.0 100.0 100.0 94.2 79.6 24.3
+607 2.0 9.7 2.4 1.6 6.8 48.6 100.0 100.0 99.2 98.2 98.0 11.5
+608 3.9 6.2 1.8 6.0 3.9 0.0 NaN NaN 9.1 13.5 6.7 28.6
+609 4.6 7.1 4.7 1.4 3.1 0.0 NaN NaN 0.0 0.4 0.4 3.1
+610 3.7 5.6 4.9 2.2 2.8 29.3 95.2 77.4 98.0 83.0 68.9 24.2
+611 4.5 5.4 3.2 5.1 2.9 22.2 100.0 92.1 95.4 80.0 69.1 12.3
+612 5.0 6.4 3.1 14.2 2.8 47.1 94.4 92.7 93.8 90.2 14.2 76.1
+613 4.8 10.4 2.0 5.7 7.1 0.0 NaN NaN 10.2 12.2 11.1 16.6
+614 4.9 3.1 2.2 10.2 1.9 0.3 100.0 100.0 59.8 24.4 20.9 17.4
+615 2.1 5.6 3.6 2.8 3.0 22.7 100.0 98.6 73.5 60.4 63.2 68.4
+616 3.5 6.0 5.5 4.0 4.0 0.0 NaN NaN 73.1 55.0 46.5 62.0
+617 2.3 5.4 6.9 15.2 1.1 81.2 98.8 100.0 99.0 100.0 82.3 9.4
+618 2.3 2.0 5.2 12.1 1.9 61.5 100.0 100.0 99.1 99.9 99.8 23.6
+619 2.9 5.1 2.8 6.8 2.2 32.1 100.0 98.6 96.4 83.1 80.3 69.5
+620 2.7 8.1 1.8 3.8 3.8 10.4 100.0 100.0 43.3 27.6 23.9 16.9
+621 4.6 5.2 7.1 7.9 2.0 0.0 NaN NaN 51.6 34.3 35.9 15.6
+622 2.8 8.8 2.3 4.9 8.3 3.7 100.0 100.0 81.0 71.8 59.0 20.2
+623 2.2 4.6 8.5 1.1 2.7 0.0 NaN NaN 100.0 99.5 98.0 11.3
+ALL (24 stones)
+  clock error: two faces 6.5%  equal-bands guess 3.9%  | over the bands face A shows: A alone 5.3%  both 3.9%
+  marked known 17% of points, right there: ours 98.8%  clocked average 95.6%
+  middle plane right: ours 67.5%  clocked average 59.4%  plain average 50.8%  wrong twin 27.9%
+slabs under 3.5 mm (13 stones)
+  clock error: two faces 7.3%  equal-bands guess 4.2%  | over the bands face A shows: A alone 5.1%  both 4.6%
+  marked known 23% of points, right there: ours 99.7%  clocked average 99.8%
+  middle plane right: ours 81.6%  clocked average 77.3%  plain average 72.4%  wrong twin 28.5%
+slabs over 3.5 mm (11 stones)
+  clock error: two faces 5.6%  equal-bands guess 3.7%  | over the bands face A shows: A alone 5.5%  both 3.1%
+  marked known 10% of points, right there: ours 96.4%  clocked average 84.6%
+  middle plane right: ours 50.9%  clocked average 38.2%  plain average 25.3%  wrong twin 27.2%

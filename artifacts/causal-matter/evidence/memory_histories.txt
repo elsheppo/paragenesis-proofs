@@ -1,0 +1,10 @@
+memory n=1 t=4 reads/necessary/unseen=(1024, 832, 0)
+memory n=1 t=7 reads/necessary/unseen=(640, 448, 0)
+memory n=1 t=12 reads/necessary/unseen=(0, 0, 64)
+memory n=2 t=4 reads/necessary/unseen=(7040, 5726, 0)
+memory n=2 t=7 reads/necessary/unseen=(3968, 2654, 0)
+memory n=2 t=12 reads/necessary/unseen=(0, 0, 512)
+memory n=4 t=4 reads/necessary/unseen=(30272, 23169, 256)
+memory n=4 t=7 reads/necessary/unseen=(10944, 5568, 1856)
+memory n=4 t=12 reads/necessary/unseen=(0, 0, 4096)
+memory same_clocks low=Range { lo: 0.12915265920602306, hi: 0.1291526595047495 } high=Range { lo: 0.12947509123881693, hi: 0.12947509155534798 } gap=0.00032243173406742986

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The last open passage · Causal matter</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:system-ui,sans-serif;color:#22342f;background:#f7f5ec;--dark:#133f47;--red:#ac4322;--line:#bdc3b7}
+body{margin:0}main{margin:0 auto;max-width:1180px;padding:32px 42px}
+header,.row,nav,.keys,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{border-bottom:1px solid #829089;padding-bottom:15px}
+label,.label,header,footer{font:600 12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.09em}
+h1,h2,p,figure{margin:0}h1{font:normal clamp(36px,5.6vw,70px)/1.07 Georgia,serif;letter-spacing:-.045em;margin:23px 0 11px}
+p,small{font-size:15px;line-height:1.56;color:#495b54}p{max-width:760px}
+nav{margin:22px 0 24px}button{font:500 14px system-ui,sans-serif;color:inherit;border:1px solid #9da99e;padding:8px 14px;background:transparent;border-radius:5px;cursor:pointer}
+button[aria-pressed=true]{background:var(--dark);color:white;border-color:var(--dark)}
+button:hover{box-shadow:inset 0 0 0 1px currentColor}
+button:focus-visible,input:focus-visible{outline:3px solid #288fa2;outline-offset:4px}
+#choices,.steps{display:flex;gap:7px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:48px}h2{font-size:19px;font-weight:580;letter-spacing:-.025em;margin-bottom:5px}
+canvas{display:block;width:100%;height:115px;image-rendering:pixelated;background:#e3e3d9}
+.caption{font-size:13px;margin:13px 0 6px;font-variant-numeric:tabular-nums}
+.keys{justify-content:flex-start;gap:13px;font-size:12px;margin-top:14px;color:#3f514c}.keys span{display:flex;gap:5px;align-items:center}
+i{display:inline-block;width:12px;height:12px;border-radius:2px;background:var(--c)}
+.value{font:42px Georgia,serif;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.graph{display:block;width:100%;margin-top:7px;overflow:visible}
+#plot{font:13px system-ui,sans-serif;fill:#485850}
+meter{display:block;width:100%}.mono{font:14px ui-monospace,monospace}strong{font-weight:600}
+.controls{margin-top:25px;padding:18px 0 22px;border-block:1px solid var(--line)}
+input{width:100%;accent-color:var(--red);margin:14px 0;cursor:ew-resize}
+footer{padding-top:17px;font-size:11px;color:#56655c}.lede{font-size:17px}
+#stage{color:var(--red)}.chart-top{align-items:baseline}#balance{font-size:13px}
+details{margin-top:20px;color:#42564e;font-size:14px}summary{cursor:pointer}details p{margin-top:12px}code{word-break:break-all}
+@media(max-width:800px){main{padding:20px}.grid{grid-template-columns:1fr;gap:22px}.keys{gap:8px}canvas{height:90px}button{padding:9px 11px}footer{line-height:1.5}.steps{gap:5px}h1{font-size:42px}.caption{font-size:12px}.lede{font-size:15px}}
+.markers{display:grid;grid-template-columns:repeat(8,1fr);place-items:center;margin:4px 0 0}
+.markers i{width:7px;height:7px;border-radius:50%;background:#154650}
+.markers i.closed{height:2px;background:#a08e7b;border-radius:0}
+.controls{margin:18px 0 22px;padding:13px 0}input{margin:9px 0}
+nav{margin:16px 0}.keys{gap:10px}main{padding-top:24px}h1{margin-top:16px}
+.caption{margin-top:10px}.graph{margin-top:6px}
+@media(max-width:800px){.controls{margin-top:12px}.controls strong{font-size:14px}#plot{font-size:15px}.graph{margin-bottom:10px}.keys b{width:100%}header{font-size:11px}}
+</style></head><body><main>
+<header><span>CAUSAL MATTER &nbsp; / &nbsp; 01</span><span>Two reservoirs · <span style="text-transform:none">15 µm</span> slits</span></header>
+<h1>The last open passage</h1>
+<p class="lede">Two fissures carry dissolved silica into chamber B. Each has eight parallel lanes. When a lane narrows to 11 µm, it joins the fast-growing or slow-growing group. Compare how much silica reaches B.</p>
+<nav aria-label="Choose a formation history"><div id="choices"></div><span id="seed" class="mono"></span></nav>
+<section class="controls"><div class="row"><label for="time">Model time &nbsp; <output class="mono" for="time" id="t"></output></label><strong id="stage"></strong></div>
+<input aria-label="Scrub the formation history" type="range" id="time" min="0" value="0">
+<div class="row"><div class="steps"><button id="start">Start</button><button id="first">First seal</button><button id="last">Last seal</button></div><span id="totals"></span></div></section>
+<div class="grid">
+<section><h2>Across the fissures</h2><p>Teal shows fluid. A dot below a lane marks it open, even when the gap is too thin to see.</p>
+<figure><div class="caption row"><span>Fissure 1 &nbsp; / &nbsp; 30 µm long</span><strong id="a"></strong></div><canvas id="one" width="800" height="320" aria-label="Eight lanes in the longer fissure"></canvas><div class="markers" aria-hidden="true"></div></figure>
+<figure><div class="caption row"><span>Fissure 2 &nbsp; / &nbsp; 24 µm long</span><strong id="b"></strong></div><canvas id="two" width="800" height="320" aria-label="Eight lanes in the shorter fissure"></canvas><div class="markers" aria-hidden="true"></div></figure>
+<div class="keys"><b>Deposition time</b><span><i style="--c:#134048"></i>Fluid</span><span><i style="--c:#6c332d"></i>0–100</span><span><i style="--c:#a95c45"></i>100–250</span><span><i style="--c:#da9b74"></i>250–500</span><span><i style="--c:#fadeb1"></i>500+</span></div>
+</section>
+<section><h2>Silica deposited in chamber B</h2>
+<div class="row chart-top"><span class="value" id="mass"></span><span id="final"></span></div>
+<svg class="graph" id="plot" viewBox="0 0 450 261" role="img" aria-label="Cumulative volume in chamber B against model time"></svg>
+<p id="balance"></p></section></div>
+<footer><span>Dots mark open lanes · Dashes mark seals</span><span>Lane widths expanded for visibility</span></footer>
+<details><summary>Model and replay identity</summary><p>The cut is 10 µm from each inlet. The full height spans 15 µm. Each lane is 0.125 µm deep. The two ports are well mixed, adjacent lanes are insulated and wall growth is redistributed within a lane. Volumes use a unit conversion from dissolved material to solid. Time is in model units.</p><p>The slider selects precomputed frames every five units and at every event. The chart compares the three selected seeds. A lane assignment can be regenerated after formation from its seed and branch count. Projected colors average each pixel’s area in a planar cut.</p><p>SHA-256 of the original tape<br><code id="pin"></code></p></details>
+</main>
+<script>
+const records=/*DATA*/;
+const el=id=>document.getElementById(id),input=el('time'),ns='http://www.w3.org/2000/svg';
+const titles=['8 fast lanes','12 fast lanes','4 fast lanes'];
+let current=0;
+function shape(tag,attrs,text){
+ const s=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))s.setAttribute(k,v);
+ if(text!==undefined)s.textContent=text;el('plot').append(s)
+}
+function draw(){
+ const r=records[current],f=r.frames[+input.value], [t,b,wall,open]=f, l=r.ledger;
+ el('t').textContent=t.toFixed(2);input.setAttribute('aria-valuetext',t.toFixed(2));
+ el('mass').textContent=b.toFixed(2)+' µm³';el('final').textContent='Final volume  '+l.summary.b.toFixed(2)+' µm³';
+ el('balance').textContent=(wall+b).toFixed(2)+' µm³ supplied  ·  '+wall.toFixed(2)+' µm³ on fissure walls';
+ el('stage').textContent=!t?'All lanes open':t>=l.summary.end?'Both fissures sealed':t>=l.summary.first?'Bypass still open':'Both fissures open';
+ el('totals').textContent=(open[0]+open[1])+' of 16 lanes open';
+ el('seed').textContent='Seed '+l.seed;el('pin').textContent=r.digest;
+ for(let i=0;i<2;i++){
+  el(['a','b'][i]).textContent=open[i]+' / 8 open';
+  const markers=document.querySelectorAll('.markers')[i];
+  markers.replaceChildren(...f[4][i].map(on=>{const m=document.createElement('i');m.className=on?'':'closed';return m}));
+  const ctx=el(['one','two'][i]).getContext('2d');ctx.imageSmoothingEnabled=false;
+  ctx.fillStyle='#f7f5ec';ctx.fillRect(0,0,800,320);
+  for(let j=0;j<8;j++)ctx.drawImage(r.img,16*input.value+8*i+j,0,1,320,j*100,0,98,320);
+ }
+ const x=t=>34+347*t/1210, y=v=>196-v*2.54;
+ el('plot').replaceChildren();
+ shape('text',{x:34,y:16},'Volume (µm³)');
+ shape('text',{x:208,y:246,'text-anchor':'middle'},'Model time');
+ shape('text',{x:444,y:16,'text-anchor':'end'},'Fast lanes');
+ for(let i=0;i<=60;i+=15){shape('line',{x1:34,x2:381,y1:y(i),y2:y(i),stroke:'#d1d5c9'});shape('text',{x:25,y:y(i)+4,'text-anchor':'end'},i)}
+ for(let i=0;i<=1200;i+=300)shape('text',{x:x(i),y:218,'text-anchor':'middle'},i);
+ for(const k of [0,1,2].filter(k=>k!==current).concat([current])){
+  const r=records[k];
+  shape('text',{x:418,y:y(r.ledger.summary.b)+4,'text-anchor':'middle','font-weight':k===current?700:400,fill:k===current?'#123f46':'#485850'},titles[k].split(' ')[0]);
+  const active=k===current,points=records[k].frames.map(([t,b])=>x(t)+','+y(b)).join(' ');
+  shape('polyline',{points,fill:'none',stroke:active?'#123f46':'#829183','stroke-width':active?3:1.7});
+ }
+ shape('line',{x1:x(t),x2:x(t),y1:18,y2:196,stroke:'#ac4322','stroke-dasharray':'4 3'});
+ shape('circle',{cx:x(t),cy:y(b),r:5.4,fill:'#ac4322',stroke:'#fff','stroke-width':2});
+}
+function jump(time){const f=records[current].frames;input.max=f.length-1;input.value=f.findIndex(a=>a[0]>=time);draw()}
+function choose(k){
+ const old=records[current].frames[+input.value][0];current=k;
+ Array.from(el('choices').children).forEach((b,j)=>b.setAttribute('aria-pressed',k===j));
+ jump(old)
+}
+Promise.all(records.map(async r=>{
+ r.img=new Image();const url=URL.createObjectURL(new Blob([new Uint8Array(r.png)],{type:'image/png'}));r.img.src=url;await r.img.decode();URL.revokeObjectURL(url)
+})).then(()=>{
+ titles.forEach((title,k)=>{const b=document.createElement('button');b.textContent=title;b.onclick=()=>choose(k);el('choices').append(b)});
+ el('first').onclick=()=>jump(records[current].ledger.summary.first);
+ el('last').onclick=()=>jump(records[current].ledger.summary.end);el('start').onclick=()=>jump(0);
+ input.oninput=draw;choose(0);jump(500)
+})
+</script></body></html>

@@ -1,0 +1,118 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage[round]{natbib}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{How Much Mineral Formation Can We Skip?\\[0.25em]
+{\large Certified $O(n^{4+o(1)})$ Time-Stepping and Sub-Kilobyte Layer Histories for Reactive Diffusion}}
+\author{Shep Bryan\\\texttt{https://github.com/elsheppo/paragenesis-proofs}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Growing a 3D mineral specimen inside a finite chemical bath hits a steep scaling wall: on an $n \times n \times n$ grid, explicit diffusion stability forces $\Theta(n^2)$ tiny time steps across $n^3$ cells, or $\Theta(n^5)$ operations---doubling spatial resolution makes formation $32\times$ slower. Because the solid mineral skeleton evolves much more slowly than the dissolved ions diffusing through it, an obvious idea is to freeze pore conductances over short windows and advance the diffusing species with a single polynomial step. The difficulty is trusting the result: when newly precipitated solid narrows the throats feeding the interior, naive face-by-face stability bounds pick up an $n^2$ penalty that wipes out any asymptotic speedup. Using two volume-weighted Dirichlet energy budgets to shrink that feedback from $n^2$ to $\sqrt{\log n}$, we give a deterministic algorithm with automatic residual fallback that matches the exact step-by-step trajectory within $0.01$ on every macroscopic reading in worst-case $O(n^{4+o(1)})$ work while conserving three-species mass. As a practical bonus, packing the skipped windows along a shortest-path mixed 8/16-bit curve stores all $7{,}915$ time steps of a $64^3$ stone's layer history in just $689$ bytes.
+\end{abstract}
+
+\section{Why 3D Mineral Growth Gets Stuck in Time}
+Tracking dissolved reagents as they diffuse into a 3D porous pocket, react, and precipitate solid mineral bands runs headfirst into a mismatch of timescales. Dissolved ions zip across pore faces quickly, so an explicit finite-volume solver on an $n \times n \times n$ mesh (cell width $h = 1/n$) must take $N = \Theta(n^2)$ tiny time steps per pulse just to stay numerically stable. Multiplying $\Theta(n^2)$ steps by $O(n^3)$ cells yields $\Theta(n^5)$ arithmetic work: doubling grid resolution to resolve sharper agate banding costs a factor of $32$ in compute.
+
+Meanwhile, the solid mineral walls barely move from one micro-step to the next. When a solver spends millions of steps re-evaluating a nearly unchanged conductance network, an obvious question arises: \emph{can we freeze the rock's conductances over short blocks of steps, jump the diffusing chemicals forward with a polynomial operator, and only fall back to fine steps when the chemistry is changing fast?}
+
+Turning that heuristic into something you can actually trust exposes two real obstacles:
+\begin{enumerate}
+  \item \textbf{Certified fast-forwarding without $n^2$ error blowup.} In a reactive porous medium, a tiny discrepancy in early solid deposition alters throat conductances for the rest of the run. If you bound conductance-perturbation errors face by face, the discrete gradient penalty introduces a factor of $n^2$ that forces block sizes down to $O(1)$ and destroys sub-$n^5$ scaling. We show how pairing backward-adjoint and forward-field Dirichlet energy budgets collapses that $n^2$ amplification to $\sqrt{\log n}$, giving a deterministic worst-case $O(n^{4+o(1)})$ solver guaranteed to stay within $0.01$ of the prescribed explicit discrete trajectory (our baseline here is certified fidelity to that discrete law rather than comparison against continuum implicit PDE solvers).
+  \item \textbf{Scrubbing formation history without gigabytes of checkpoints.} Once a 3D stone finishes growing across thousands of steps, artists and researchers often want to scrub backward in time to see when each spatial layer filled in. Saving full snapshots across $7{,}915$ steps takes megabytes to gigabytes; reusing the quadratic time-window bounds already computed during step-skipping lets a shortest-path mixed-precision packer compress the entire certified layer-average history of a $64^3$ specimen into \textbf{$689$ bytes}.
+\end{enumerate}
+
+\section{The Growth Model and Certified $O(n^{4+o(1)})$ Skipping}
+To test step-skipping against self-clogging feedback, consider an $n \times n \times n$ porous cube ($h = 1/n$, cell volume $\mu_i = h^3$) fed from exterior chemical baths. Two dissolved reactants $(a, b)$ and an inert tracer diffuse into the cube and precipitate solid mineral $m_i \in [0, C]$ up to cell pore capacity $C$. As solid fills cell $i$, remaining porosity $r_i = 1 - m_i/C$ cubically throttles local diffusivity $D_i = g_i(0.01 + 0.99 r_i^3)$ over initial disorder $g_i \in [g_{\min}, 1]$, coupled across interior faces by harmonic conductances $G_{ij} = h \cdot 2D_i D_j / (D_i + D_j)$ and across exterior ports by film-limited bath conductances.
+
+Over a pulse of duration $t \in (0, 1]$, the reference explicit solver takes $N = \Theta(t n^2)$ split steps ($\delta = t/N$). Each step applies the volume-self-adjoint stochastic transport operator
+\begin{equation}
+  (Pu)_i = u_i + \frac{\delta}{\mu_i}\sum_j G_{ij}(u_j - u_i),
+\end{equation}
+with spectrum in $[-0.8, 1]$, followed by reversible precipitation/dissolution whenever the ion product $ab$ crosses solubility threshold $K$:
+\begin{equation}
+  R(a, b, m) = \gamma\big[(ab - K)_+ r - (K - ab)_+(1 - r)\big],
+\end{equation}
+adding $\delta R$ to solid $m$ and subtracting it from $(a, b)$. On the invariant concentration box, reaction rates and their derivatives stay uniformly bounded, and relative conductance drift between two solid fields at maximum distance $d_m$ obeys $\eta = \max_e |G_e - G_e'|/\sqrt{G_e G_e'} = O(d_m)$. (Our concrete benchmark suite fixes $C = 0.25$, $K = 0.0225$, $\gamma = 32$, $g_{\min} = 0.15$, and 24 exterior baths yielding 76 macroscopic bath and deposit readings per pulse; full constants are given in the repository.)
+
+\begin{theorem}[Deterministic first-pass step-skipping]
+\label{thm:first-pass}
+Fix a finite schedule of pulses with durations in $(0, 1]$. For every even $n \ge 4$, starting from an empty cube, a deterministic first-pass algorithm taking $O(n^{4+o(1)})$ worst-case arithmetic operations (uniformly across allowed bath concentrations, port masks, and disorder seeds) outputs every macroscopic bath and deposit reading per pulse within $0.01$ of the exact real-arithmetic split trajectory while conserving exact three-species mass across cells and baths.
+\end{theorem}
+
+\paragraph{Why conductance drift only costs $\sqrt{\log n}$.}
+To bound how much a frozen conductance matrix $G'$ drifts from the true evolving matrix $G$ over $k$ steps ($P_l$ vs.\ $Q_l$), propagate a unit point-readout backward from step $k$ via the adjoint density $p^k = e_i/\mu_i$, $p^l = P_l p^{l+1}$ ($\sum_j \mu_j p_j^l = 1$). Integration by parts across grid edges gives the exact discrepancy identity
+\begin{equation}
+  \langle p^{l+1}, (P_l - Q_l)v \rangle
+  = \sum_{xy} \delta (G'_{xy} - G_{xy})\, \Delta p^{l+1}\, \Delta v.
+\end{equation}
+Bounding $\Delta p^{l+1}$ and $\Delta v$ edge by edge incurs $O(n^2)$. Instead, applying Cauchy--Schwarz across space-time sums $\delta G_{xy}(\Delta p^{l+1})^2$ against $\delta G'_{xy}(\Delta v)^2$---the exact Dirichlet dissipation budgets of the backward random walk and the forward concentration field! Because dissipated energy telescopes across time steps (contributing only an $O(\log n)$ tail near the readout instant $k$), total conductance-feedback amplification collapses to $O(\sqrt{\log n})$. That lets us advance frozen-conductance blocks via Chebyshev/polynomial approximations to $P^s$, check an explicit a posteriori residual budget, and fall back to exact steps only if a block fails the check.
+
+\section{What Skipping Saves in Practice---and Where It Doesn't}
+When only a single reagent has entered the pocket and no reaction has fired yet, a degree-$O(\sqrt{k})$ lazy-walk polynomial jumps transport ahead with negligible truncation error ($< 10^{-11}$); once both reactants meet, we track resistance drift via a non-perturbative harmonic identity
+\begin{equation}
+  \frac{(K_x - K_y)^2}{K_x}
+  \le \sum_{i \text{ incident cell}} \frac{K_y^2}{2h D_{x,i}}\left(\frac{D_{x,i} - D_{y,i}}{D_{y,i}}\right)^2,
+\end{equation}
+which puts zero error charge on stagnant chambers or constant exterior film resistances.
+
+Table~\ref{tab:skip-results} shows how the certified skipper behaves across blind test suites. On sustained chemical feeds ($16^3$ to $64^3$), it saves \textbf{$23.5\%$} of charged work ($1.29\times$ GPU wall-clock speedup; \textbf{$30.3\%$} wall-clock reduction on blind counterfeed schedules), passing all 60 sustained runs with zero rollbacks, maximum discrepancy $\sim 10^{-5}$ against the $0.01$ limit, and mass balance to $10^{-15}$. Conversely, when the external baths are thrashed rapidly (``frequent changes''), savings drop to $2.3\%$ because constant boundary shocks force genuine fine-step resolution.
+
+\begin{table}[h]
+\centering
+\caption{Blind benchmark performance of certified time-step skipping.}
+\label{tab:skip-results}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Growth Schedule Suite & Runs & Readings & Charged work saved & Wall-clock speedup \\
+\midrule
+Sustained feeds, primary ($16^3\text{--}64^3$) & 30 & 4,332 & 24.37\% & $1.303\times$ \\
+Sustained feeds, replication ($16^3\text{--}64^3$) & 30 & 4,560 & 22.68\% & $1.274\times$ \\
+\textbf{All sustained feeds} & \textbf{60} & \textbf{8,892} & \textbf{23.52\%} & \textbf{1.288$\times$} \\
+Frequent bath switches, primary & 30 & 8,664 & 2.09\% & $1.019\times$ \\
+Frequent bath switches, replication & 30 & 8,664 & 2.48\% & $1.021\times$ \\
+All frequent bath switches & 60 & 17,328 & 2.28\% & $1.020\times$ \\
+Blind counterfeeds ($8^3\text{--}32^3$) & 30 & 8,892 & 21.14\% & $1.435\times$ ($-30.3\%$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[The gap between provable certificates and raw heuristics]
+Running the exact same polynomial block-stepper \emph{without} the conservative residual certificate saved \textbf{$71.9\%$} of work ($5.98\times$ speedup) on sustained feeds while actual error never exceeded $4.8\times 10^{-4}$ (still $20\times$ inside the $0.01$ tolerance). That gap is clarifying: the polynomial physics is remarkably accurate, and tightening the worst-case Lyapunov constants is where the next practical $4\times$ speedup sits.
+\end{remark}
+
+\section{Rewinding 7,915 Time Steps in 689 Bytes}
+Step-skipping unlocks an unexpected storage win. Suppose you want a tiny file that answers how much solid or solute sat in any axis-aligned slab ($x$-, $y$-, or $z$-layer average) at \emph{any} of thousands of past time steps. Because each skipped window already computes a quadratic time curve $f(u) = (1 - u)f_0 + u f_1 + u(1 - u)b$ ($u \in [0, 1]$) plus a spatial error radius $r = 4R\sqrt{Q/n}$, a candidate straight-line segment $g(u)$ stays within $0.01$ across the entire window---without ever touching the omitted intermediate steps---whenever
+\begin{equation}
+  \max_{u\in[0,1]} |(1 - u)(f_0 - g_0) + u(f_1 - g_1) + u(1 - u)b| + r < 0.01.
+\end{equation}
+Treating window boundaries quantized to 8-bit ($1/255$) or 16-bit ($1/65535$) knots as vertices of a directed acyclic graph, a shortest-path solve in $O(n W^3)$ time finds the provably minimum-byte mixed-precision history file. Across eight test stones ($32^3$ to $64^3$), $4.2$\,MB of raw layer history shrinks to $3.5$\,KB total; for a $64^3$ specimen spanning $7{,}915$ time steps, a single \textbf{689-byte} file answers every layer query within $0.01$.
+
+\section{Relation to Prior Work}
+Stabilized Chebyshev composition for stiff parabolic steps dates to \citet{abdulle2001} and \citet{calvo2004}; polynomial heat-kernel approximation to \citet{sachdeva2014}; a posteriori parabolic/elliptic error bounds to \citet{grepl2005}, \citet{weymuth2017}, and \citet{kyza2018}; porosity-coupled reactive transport analysis to \citet{bouillard2007}, \citet{hayek2011}, and \citet{deuschel2023}; optimal polygonal curve simplification to \citet{imai1988} and \citet{lin2019}; and summed-volume tables to \citet{reinbold2021}. What is new here is closing the nonlinear solid-to-conductance feedback loop via dual Dirichlet energy budgets to beat $\Theta(n^5)$ worst-case discrete simulation, paired with the skip-window shortest-path byte packer.
+
+\paragraph{Code and verification.}
+The Rust and double-precision CUDA implementations, full derivations, and committed \texttt{.lin} / \texttt{.tsv} benchmark artifacts live in \texttt{artifacts/causal-matter/}.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}

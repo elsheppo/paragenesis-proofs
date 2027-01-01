@@ -1,0 +1,5 @@
+dim	n	p256	pairs	contacts_total	long_low	long_high	transfer_changed	face_low	face_high	face_flips	final_seal_flips
+2	12	16	1024	1286	400	560	145	122	172	50	13
+2	12	192	1024	146125	23	992	877	5	300	295	77
+3	6	16	1024	4105	374	520	130	126	177	51	8
+3	6	192	1024	220954	23	1003	852	7	365	358	82

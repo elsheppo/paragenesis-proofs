@@ -1,0 +1,198 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\usepackage{lettrine}
+\usepackage{marginnote}
+\usepackage[round]{natbib}
+\usepackage{hyperref}
+
+\definecolor{ink}{HTML}{103e40}
+\definecolor{accent}{HTML}{1a6e63}
+\definecolor{gold}{HTML}{c8922c}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accent,
+  citecolor=accent,
+  urlcolor=accent
+}
+
+\reversemarginpar
+\setlength{\marginparwidth}{0.64in}
+\setlength{\marginparsep}{0.16in}
+\newcommand{\marginemblem}[2][0pt]{%
+  \marginnote{\raisebox{-0.85\height}{\includegraphics[width=0.60in]{#2}}}[#1]%
+}
+
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\scriptsize\textsc{\color{ink}Creating a Rock Before Placing Its Details}}
+\fancyhead[R]{\scriptsize\color{ink}\thepage}
+\renewcommand{\headrulewidth}{0.45pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{gold}\leaders\hrule height \headrulewidth\hfill}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{remark}[theorem]{Remark}
+
+\begin{document}
+\thispagestyle{plain}
+\noindent\includegraphics[width=\textwidth]{inlays/lintel_frieze.png}\par
+\vspace{1.05em}
+\begin{center}
+  {\LARGE\bfseries Creating a Rock Before Placing Its Details\par}
+  \vspace{0.35em}
+  {\large\itshape\color{ink!85} Lazy Local Generation and Lateral-Loop Bounds in Reacting Pore Networks\par}
+  \vspace{0.65em}
+  {\large Shep Bryan\par}
+  \vspace{0.2em}
+  {\small\texttt{https://github.com/elsheppo/paragenesis-proofs}\par}
+  \vspace{0.3em}
+  {\small December 2026\par}
+\end{center}
+\vspace{0.35em}
+
+\begin{center}\color{gold}\rule{0.88\textwidth}{0.45pt}\end{center}
+\begin{abstract}
+When you cut a simulated rock with a virtual saw or zoom into a tiny microscopic window, you inspect only a thin slice of a 3D boulder. In standard procedural graphics, evaluating one slice is effortless because spatial noise is evaluated point by point independently. Hydrothermal mineral growth is the opposite: billions of unseen pores drain shared chemical baths, plug passages, and detour fluid around blockages. Replacing the unseen rock with its average behavior wipes out rare chemical cascades, while generating two sides of a cut independently breaks mass balance across the blade. We show when and how a reacting rock can still be generated \emph{lazily on demand}. First, tallying a $16$\,KB reaction-count ledger forward in time and dealing individual pore outcomes top-down via multicolor hypergeometric splits reproduces the exact full-world law up to $2^{40}$ ($\approx 1.1$ trillion) pores. Second, when permanent random throat conductivities form closed 3D loops with non-monotone multi-pulse feedback, a size-independent derivative bound keeps local generation accurate at $10{,}000^3$ scale. Third, we identify the exact sample-complexity wall when unknown feed chemistry must be learned from fresh contacts---along with a subtle global-controller trap that mimics physical hardness.
+\end{abstract}
+\begin{center}\color{gold}\rule{0.88\textwidth}{0.45pt}\end{center}
+
+\section{Why Procedural Rocks Cannot Just Use Noise}
+\lettrine[lines=3,image=true,findent=0.55em,nindent=0em]{inlays/dropcap.png}{valuating} a single cross-section through a large simulated rock ought to be cheap: a thin saw cut or microscopic close-up exposes only a tiny fraction of a boulder, leaving almost all of the volume unseen. In ordinary procedural computer graphics---Perlin or simplex noise---that locality comes for free, because every $(x, y, z)$ coordinate is computed independently of its neighbors.
+
+Real mineral formation refuses to work that way. Inside a hydrothermal pocket, every microscopic passage drinks from the same depleting chemical supply, and whenever silica or calcite plugs a throat, fluid detours sideways through neighboring passages and alters deposition downstream. The two obvious shortcuts for local simulation both fail:
+\begin{itemize}
+  \item \textbf{Averaging out the unseen rock erases rare geology.} In a sensitive reacting network where roughly a third of fully simulated worlds trigger a secondary upstream solid deposit, replacing unseen pore fluctuations with their mean value crushes that event rate to \textbf{$0.1\%$}---wiping out the very cascades that give a stone its character.
+  \item \textbf{Generating cuts independently breaks conservation.} Resampling two adjacent regions separately violates mass balance across their shared boundary: on a 3D test cut, a quiet net flux across the cut plane hid nearly sixty times as many opposing directional crossings that both sides must conserve consistently.
+\end{itemize}
+
+That left a foundational algorithmic question: \emph{can the first view of a microscopic passage be generated long after the global consequences of its plugging have already been recorded?} This paper establishes three results answering when the answer is yes, and where lazy generation genuinely breaks down:
+\begin{enumerate}
+  \item \textbf{Tally the world first, deal the pores later.} For hierarchical reacting pore networks sharing finite depleting reservoirs, recording complete reaction-event histograms forward in time ($16$\,KB at $2^{40}$ sites) lets a virtual saw deal exact local pore histories top-down on demand, in any query order, while preserving rare global cascades.
+  \item \textbf{Loops without full-grid simulation.} Breaking tree symmetry by giving every throat in a 2D or 3D lattice a permanent random conductivity coupled via global implicit diffusion creates non-monotone detours across epochs; nevertheless, a size-independent derivative bound limits how often local solves can cross discrete rounding thresholds.
+  \item \textbf{Where lazy access hits a true information wall.} When the incoming chemical rate is not supplied as a number and can only be learned by physically sampling pores through $t$ nonlinear feedback turnovers, sample complexity jumps sharply as $\Theta_\varepsilon(\min\{m,\, B + m\lambda^2(9/4)^t\})$.
+\end{enumerate}
+
+\section{Tallying the World First, Dealing the Pores Later}
+Imagine dividing a $2^d$-pore boulder recursively along $(x, y, z)$ like an octree, where pores carry finite discrete states (aperture class, solid fill, trapped fluid) and react across shared depleting reservoirs. Forward in time, we do \emph{not} decide where individual reactions happen. Instead, at each step we draw only the global \emph{tally} $\ell$ of how many reactions of each kind occurred across the current histogram $J$ of pore states. Formally, suppose each step's transition probability depends only on the event counts rather than spatial labels:
+\begin{equation}
+  P(\ell, y \mid \text{labeled past})
+  = \kappa_t(\ell \mid L_{<t}, J) \frac{\mathbf{1}\{y \text{ compatible}\}}{\prod_i J_i! / \prod_e N_e!},
+\end{equation}
+where $y$ assigns specific reaction events (with counts $N_e$) to compatible slots.
+
+Later, when a saw cut or macro camera asks what happened at one specific pore (or along $B$ adaptive queries), we invert that ledger top-down like dealing cards from a deck whose suit totals are already fixed: at each spatial split, multicolor hypergeometric urn draws deal the parent's committed event counts between its left and right children, backed by bounded-degree private random polynomials so re-visiting any location always returns the exact same matter.
+
+\begin{theorem}[Histogram-first lazy creation]
+\label{thm:creator}\marginemblem{inlays/margin_dendrite.png}%
+Under the count-symmetric factorization above, sampling the macro event-count ledger forward in time and inverting parent-to-child splits top-down via multicolor hypergeometric draws reproduces the \emph{exact} full space-time distribution in ideal arithmetic, independently of query order. Using bounded-degree private random polynomials with finite caps $C_i = 32(N_i + 40)$, every adaptive query policy $\pi \in \Pi_B$ inspecting at most $B$ root-to-leaf paths obeys
+\begin{equation}
+  \sup_{\pi \in \Pi_B} d_{\mathrm{TV}}(P^\pi_{\mathrm{full}}, P^\pi_{\mathrm{lazy}})
+  \le \frac{8W}{2^{64}} + (m + 1)e^{-73} + 4\times 10^{-15}(N_0 + B N_1),
+\end{equation}
+where $W = 3(C_0 + B C_1)$ counts 64-bit seed words, $N_0 \le r_0 + r(H + P)$, and $N_1 \le d(s - 1 + HE)$ for $s$ states, $E$ event types, and $H$ layers. Exact integer mass balance holds across every cut even inside the cap fallback.
+\end{theorem}
+
+Why does top-down inversion never get painted into a corner? Because given any set of labeled output slots with counts $n_a$ and event counts $N_e$ producing output state $a$, the number of compatible event placements is $\prod_a n_a! / \prod_{e: o(e)=a} N_e!$, which depends only on the counts and never on \emph{where} those slots sit in space. Every dead-end passage already paid its chemical tax into the $16$\,KB forward ledger at birth; lazy queries simply reveal where those passages sat. At $m = 2^{40}$ ($\approx 1.1$ trillion 3D sites), four adaptive path queries run within certified total-variation error $\mathrm{TV} \le 3.86 \times 10^{-10}$, and on the sensitive test chemistry, lazy creation preserves the rare upstream deposit ($34\%$ vs.\ $32\%$ full simulation, compared with $0.1\%$ mean-field).
+
+\section{What Happens When Fluid Loops Around Clogs}
+Hierarchical splits still miss a crucial feature of real porous rock: \emph{closed lateral loops}. To test true loopy transport without per-step random coins smoothing things over, take a bounded-degree 2D or 3D lattice (max degree $\Delta = 2d$, candidate throats $E$) and draw one \emph{permanent} random conductivity $c_f \sim \mathrm{Unif}[1/2, 1]$ for every throat $f$ before growth begins. During each pulse with fluid load $x$ (bounded load oscillation $\max x - \min x \le M$) and currently open throats $H$, fluid diffuses globally through the implicit resolvent and transfers discrete rounded packets:
+\begin{equation}
+  L_c = \sum_{f \in H} c_f b_f b_f^\top, \qquad
+  R = (I + L_c/z)^{-1}, \qquad
+  u = Rx, \qquad
+  F_f = \frac{c_f}{z} b_f^\top u, \qquad
+  a_f = \lfloor F_f + \tfrac{1}{2}\rfloor,
+\end{equation}
+with $z \ge 1$. Because rounded packet transfers $a_f$ plug throats and reshape $H$ for the next pulse, multi-pulse transport is genuinely non-monotone: widening a single throat always increases its flow during pulse~1, yet by pulse~2 it \emph{reversed} the direction of flow change in nearly a quarter of 3D single-throat sweeps as earlier deposits redirected fluid around loops.
+
+Why doesn't one local rounding discrepancy cascade across a $10{,}000^3$ boulder? Because a local approximation only disagrees with the global solve if some live current $F_f$ lands dangerously close to a half-integer rounding threshold---and we can bound how often that happens across all $T$ epochs:
+
+\begin{lemma}[Quenched history-crossing bound]
+\label{lem:quenched}\marginemblem{inlays/margin_jewel.png}%
+Suppose prior rounded transfers $a_f$ (together with non-conductance inputs) determine $x$ and $H$ at each epoch with load oscillation at most $M$. Define
+\begin{equation}
+  \lambda = 4(1 + 2/z), \quad
+  D = \frac{M}{z}\left(1 + \frac{2\Delta}{z}\right), \quad
+  A = \frac{ME}{2z}, \quad
+  G_T = \sum_{j=0}^{T-1}(1 + \lambda D)^j, \quad
+  C_T = 6\lambda(E + A)G_T.
+\end{equation}
+For every $0 < h \le 1/4$, the probability over the permanent conductivities $c_f$ that any live current on any of $T$ successive solves lands within $h$ of a half-integer is at most $\min(1, C_T h)$.
+\end{lemma}
+
+\begin{proof}[Why the bound does not blow up with rock size]
+On any frozen branch of prior discrete decisions, $R = (I + L_c/z)^{-1}$ is symmetric, nonnegative, and stochastic, so potential drops obey $|b_e^\top u| \le M$ and column sums obey $\|Rb_f\|_1 \le 2$. Differentiating current $F_f$ with respect to every throat conductivity $c_e$ gives
+\begin{equation}
+  \partial_e F_f = \mathbf{1}\{e = f\}\frac{b_f^\top u}{z}
+  - \frac{c_f}{z}(b_f^\top R b_e)\frac{b_e^\top u}{z}.
+\end{equation}
+Summing $|\partial_e F_f|$ across all live edges $e \in H$ via $\sum_{e\in H} |b_e^\top v| \le \Delta \|v\|_1$ yields $\sum_{e\in H} |\partial_e F_f| \le D$---\emph{with no factor of total edge count $E$}. Meanwhile, varying a single throat's own conductivity $c_f$ gives a rank-one update
+\begin{equation}
+  R = R_0 - \frac{c_f (R_0 b_f)(R_0 b_f)^\top}{z + c_f b_f^\top R_0 b_f},
+\end{equation}
+making $F_f(c_f)$ fractional-linear with slope bounded below by $1/\lambda$ near any half-integer threshold. Slicing along each throat's own coordinate bounds near-threshold measure in terms of the expected number of constant-history intervals $B_t$ ($B_0 = E$), while the size-independent cross-derivative $D$ limits interval splitting to $B_{t+1} \le B_t + \lambda D(B_t + A)$.
+\end{proof}
+
+Pairing Lemma~\ref{lem:quenched} with exponential spatial decay of the resolvent $R$ lets a local neighborhood reconstruct any pore's exact transfers with tiny certified error. Table~\ref{tab:loop-bounds} summarizes six adaptive total-variation bounds audited in upward-rounded 128-bit integer arithmetic, reaching $10{,}000^3$ ($10^{12}$ pores) with $\mathrm{TV} \le 1.38 \times 10^{-5}$.
+
+\begin{table}[h]
+\centering
+\caption{Audited adaptive TV upper bounds for local generation in loopy pore networks.}
+\label{tab:loop-bounds}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Transport \& Loop Regime & $d$ & Epochs & Queries & Workspace bytes & TV bound \\
+\midrule
+Coalescing circulating pulses & 3 & 6 & 8 & 486,387,016 & $7.65 \times 10^{-7}$ \\
+Implicit diffusion, fresh rounding & 2 & 5 & 4 & 138,816,600 & $4.79 \times 10^{-6}$ \\
+Implicit diffusion, fresh rounding & 3 & 2 & 4 & 438,083,040 & $1.70 \times 10^{-6}$ \\
+Quenched random conductivities & 2 & 4 & 4 & 77,184,480 & $1.71 \times 10^{-8}$ \\
+Quenched conductivities ($10{,}000^3$) & 3 & 2 & 4 & 1,463,340,000 & $1.38 \times 10^{-5}$ \\
+Capillary wash + implicit diffusion & 2 & 2 & 1 & 271,434,456 & $6.09 \times 10^{-6}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Where Lazy Generation Hits a Wall---and a Trap We Caught}
+When can lazy local generation \emph{not} avoid linear work? Suppose the incoming fluid's reaction rate $p \in [1/8, 7/8]$ is unknown to the simulator and can only be learned by drawing fresh binary pore contacts ($K$ reactions across $m$ sites), amplified through $t$ nonlinear feedback turnovers $f(u) = 3u^2 - 2u^3$ into final hydration probability $q_K = \frac{1}{2} + \lambda[f^{\circ t}(K/m) - \frac{1}{2}]$.
+
+\begin{theorem}[Fresh-contact sample-complexity transition]
+\label{thm:feedback}
+For $m \ge 4096$, query budget $1 \le B \le m$, coupling $1/\sqrt{m} \le \lambda \le 1$, turnovers $t \ge 0$, and accuracy $0 < \varepsilon \le 0.10$, attaining adaptive transcript $\mathrm{TV} \le \varepsilon$ uniformly over unknown $p$ requires expected fresh contacts
+\begin{equation}
+  \Theta_\varepsilon\!\left(\min\!\left\{m,\; B + m\lambda^2(9/4)^t\right\}\right).
+\end{equation}
+\end{theorem}
+
+Each nonlinear turnover steepens the slope $f'(1/2) = 3/2$, multiplying the required sample count by $(3/2)^2 = 9/4$ until it saturates the whole boulder $m$ (matching a stopped KL-divergence / Pinsker lower bound). Handing the numerical rate $p$ directly to the generator erases that sampling cost completely.
+
+\begin{remark}[An honest warning about sharp global controllers]
+When lateral pore loops are coupled to a sharp global pump switch, restoring lateral connections flips the pump far more often than on a tree (over $90\%$ of 3D trials vs.\ roughly $5\%$), and a linear fresh-sample lower bound holds above percolation. Yet auditing that construction reveals a humbling catch: the linear lower bound survives even if the entire downstream 3D rock is replaced by \emph{two pores and a single tube}! The hardness comes from a razor-edge deterministic threshold on the global controller summing microscopic random draws, not from 3D loopy transport itself; adding a sliver of threshold jitter collapses the sample cost back to $O(1)$. True continuum starvation in sealed 3D pockets---without an artificial global switch---remains the real physical frontier.
+\end{remark}
+
+\section{Relation to Prior Work}
+Finitary and local sampling of large random systems builds on Dobrushin uniqueness \citep{dobrushin1970,feng2017}, strong spatial mixing \citep{anand2022,spinka2020}, backwards couplings \citep{liu2025,fernandez2001,caddeo2025}, tree Glauber thresholds \citep{restrepo2013}, and space-efficient local computation algorithms \citep{alon2012}, alongside lattice precipitation-diffusion models \citep{karapiperis1995,seekins2021}. Our specific contribution is showing how forward reaction-histogram ledgers and the size-independent quenched-loop derivative bound (Lemma~\ref{lem:quenched}) enable mass-conserving lazy cuts through reacting rocks up to $10^{12}$ pores.
+
+\paragraph{Code and verification.}
+The Rust implementation, 105 unit tests, derivations, and 128-bit integer TV audits live in \texttt{artifacts/causal-matter/}.
+
+\enlargethispage{2\baselineskip}
+\bibliographystyle{plainnat}
+{\small\setlength{\bibsep}{2pt}\bibliography{refs}}
+
+\vspace{0.7em}
+\begin{center}
+  \includegraphics[width=2.85in]{inlays/tailpiece.png}
+\end{center}
+\end{document}

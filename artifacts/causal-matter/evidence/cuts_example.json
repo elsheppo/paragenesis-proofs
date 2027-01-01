@@ -1,0 +1,11 @@
+{
+  "all_boxes_within_01": 1066,
+  "archive_bytes": 189384,
+  "charged_with_index": 75298848,
+  "index_charge": 1619280,
+  "payload_bytes": 189312,
+  "source_sha256": "60f19c947632c80ec30a544d138198911b3349395c8ea58928e612a48da3edc5",
+  "steps": 1343,
+  "windows": 22,
+  "worst_tile_bound": 0.01173418869156185
+}

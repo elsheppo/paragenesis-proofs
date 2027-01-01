@@ -1,0 +1,8 @@
+'OneCut.one_of_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OneCut.both_faces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OneCut.robust' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OneCut.one_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OneCut.mirror' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OneCut.from_wall' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OneCut.no_reader' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OneCut.clock' depends on axioms: [propext, Classical.choice, Quot.sound]

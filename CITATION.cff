@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+title: "Paragenesis Proofs: Four Papers, Lean 4 Formalizations, and Verification Code"
+message: "If you use these proofs, manuscripts, or code, please cite this repository."
+type: software
+authors:
+  - given-names: Shep
+    family-names: Bryan
+    alias: elsheppo
+repository-code: "https://github.com/elsheppo/paragenesis-proofs"
+url: "https://github.com/elsheppo/paragenesis-proofs"
+license:
+  - Apache-2.0
+  - CC-BY-4.0
+date-released: 2026-12-30
+keywords:
+  - lean4
+  - mathlib
+  - formal-verification
+  - sampling-complexity
+  - reactive-transport
+  - local-computation-algorithms
+  - abel-transform
+  - porous-media

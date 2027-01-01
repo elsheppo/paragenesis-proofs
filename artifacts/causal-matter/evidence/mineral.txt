@@ -1,0 +1,10 @@
+form n=8 refinement=1 steps=432 solid=0.11924004 min_D/g=0.010044 filled_over_80pct=0.158203 balance=3.192e-16
+form n=8 refinement=2 steps=864 solid=0.11922003 min_D/g=0.010046 filled_over_80pct=0.158203 balance=5.551e-17
+form n=8 refinement=4 steps=1728 solid=0.11920868 min_D/g=0.010047 filled_over_80pct=0.158203 balance=1.249e-16
+temporal field_L1=1.6854968e-3->8.3930861e-4 flux_L1=2.6834929e-3->1.3343446e-3
+form n=16 refinement=1 steps=1352 solid=0.11432454 min_D/g=0.010001 filled_over_80pct=0.136963 balance=6.661e-16
+form n=32 refinement=1 steps=5040 solid=0.11263461 min_D/g=0.010000 filled_over_80pct=0.121094 balance=1.110e-15
+spatial+temporal field_L1=3.8783219e-2->2.1592958e-2 flux_L1=5.8472206e-2->3.6815467e-2
+probe n=8 tracer_in=0.19168129->0.10830493 tracer_out=1.044603e-3->1.106956e-7 washed_solid=0.09429523
+probe n=16 tracer_in=0.19167321->0.11890822 tracer_out=9.100725e-4->1.764169e-8 washed_solid=0.06972903
+probe n=32 tracer_in=0.19157521->0.12238145 tracer_out=8.837229e-4->1.037370e-8 washed_solid=0.05477679

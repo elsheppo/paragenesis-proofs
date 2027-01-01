@@ -1,0 +1,2 @@
+seed	side	duration	substeps	min_retained_derivative_lo	max_entry_width	certified_shift	rank	equal_budget_dimensions
+17	64	0.06	2473	1.69488677e-2	1.299e-7	0.13132444582879543	24	23

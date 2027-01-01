@@ -1,0 +1,272 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\usepackage{lettrine}
+\usepackage{marginnote}
+\usepackage[round]{natbib}
+\usepackage{hyperref}
+
+\definecolor{ink}{HTML}{171832}
+\definecolor{accent}{HTML}{2443b3}
+\definecolor{gold}{HTML}{c48c28}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accent,
+  citecolor=accent,
+  urlcolor=accent
+}
+
+\reversemarginpar
+\setlength{\marginparwidth}{0.64in}
+\setlength{\marginparsep}{0.16in}
+\newcommand{\marginemblem}[2][0pt]{%
+  \marginnote{\raisebox{-0.85\height}{\includegraphics[width=0.60in]{#2}}}[#1]%
+}
+
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\scriptsize\textsc{\color{ink}What Can One Grain Tell Us About a Stone's History?}}
+\fancyhead[R]{\scriptsize\color{ink}\thepage}
+\renewcommand{\headrulewidth}{0.45pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{gold}\leaders\hrule height \headrulewidth\hfill}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\begin{document}
+\thispagestyle{plain}
+\noindent\includegraphics[width=\textwidth]{inlays/lintel_frieze.png}\par
+\vspace{1.05em}
+\begin{center}
+  {\LARGE\bfseries What Can One Grain Tell Us About a Stone's History?\par}
+  \vspace{0.35em}
+  {\large\itshape\color{ink!85} Phase Transitions and Machine-Checked Ray Complexity for Layered Growth\par}
+  \vspace{0.65em}
+  {\large Shep Bryan\par}
+  \vspace{0.2em}
+  {\small\texttt{https://github.com/elsheppo/paragenesis-proofs}\par}
+  \vspace{0.3em}
+  {\small December 2026\par}
+\end{center}
+\vspace{0.35em}
+
+\begin{center}\color{gold}\rule{0.88\textwidth}{0.45pt}\end{center}
+\begin{abstract}
+When you slice open or scan a banded mineral grain, you see the finished layers, not the sequence of chemical pulses that built them. Even in a simple model of competing spherical grains, two pointwise-opposite 7-pulse schedules (\texttt{ABABABA} vs.\ \texttt{BABABAB}) can finish with the exact same outer radii, the exact same mineral totals on every grain, and the exact same straight-through central scans, while placing the opposite mineral in $94.3\%$ of the newly grown volume. Only off-center rays grazing the outer shells expose the swap. That ambiguity motivates the design problem studied here: how many straight-line ray offsets must be fixed \emph{in advance} to separate any two $k$-switch growth histories? Because thin alternating shells cancel strongly along oblique chords, we prove---and verify in Lean~4.19 across 79 kernel-audited theorems---that the minimum fixed ray count on a power-law growth clock $x = t^a$ undergoes a sharp phase transition at $a = 2k$, dropping from polynomial to logarithmic to doubly-logarithmic in inverse dose resolution. We also show how measuring the outer rim first cuts a 67-ray blind scan down to 3 guided rays.
+\end{abstract}
+\begin{center}\color{gold}\rule{0.88\textwidth}{0.45pt}\end{center}
+
+\section{Why This Question Came Up}
+\lettrine[lines=3,image=true,findent=0.55em,nindent=0em]{inlays/dropcap.png}{licing} open a banded agate---or studying any concentrically layered grain---shows you the finished geometry, not the history of fluid pulses that laid it down. This paper began with a deceptively simple inverse question: when a stone grows through alternating pulses of two distinct mineral regimes, how much of that pulse schedule can be recovered from non-destructive straight-line scans?
+
+We started with spherical seeds competing in a shared bath under two textbook growth laws: uniform surface \emph{coating} (which adds equal thickness to every sphere, dividing incoming mass by surface area $\propto r^2$) and \emph{diffusion}-limited growth (which adds equal increments to squared radius, dividing mass by radius $\propto r$). A single isolated sphere given fixed budgets of both regimes finishes at the same outer radius regardless of pulse order, whereas a population of unequal spheres remembers the order through how mass divides between large and small grains. It seemed natural to expect that measuring final grain sizes, per-grain mineral totals, and straight central scans would pin a pulse schedule down.
+
+Instead, solving the coupled 3D harmonic competition across three unequal spheres turned up a sobering surprise (Section~\ref{sec:complements}). Two completely opposite 7-pulse histories---\texttt{ABABABA} and \texttt{BABABAB}, where at every moment one stone lays down phase $A$, the other lays down phase $B$---finish with the \emph{exact} same outer radius on every grain, the \emph{exact} same total volume of $A$ and $B$ on every grain, and the \emph{exact} same straight-ray path length through each grain's center, yet \textbf{$94.3\%$ of their newly grown 3D interior carries opposite mineral labels}. What finally gives the swap away is an off-center chord grazing the outer layers of a single grain, where circular geometry weights outer bands differently from deeper ones.
+
+Once central scans fail that badly, you want to know what an off-center ray scan \emph{can} guarantee without slicing the whole stone apart:
+\begin{enumerate}
+  \item \textbf{Choosing scan lines blind.} Suppose you must lock in your parallel ray positions \emph{before} seeing the grain's internal banding. If growth slows down over time according to a power-law clock $x = t^a$ ($a \ge 1$), how many rays are needed so that no pair of $k$-switch histories differing on at least $\delta = 1/U$ of the chemical budget can hide behind mutual band cancellation?
+  \item \textbf{Looking at the outer rim first.} If the grain's final radius is also uncertain, blind rays waste dozens of shots marching across empty or uninformative rim uncertainty. How much does a single cheap measurement of the outer rim save before you aim your contrast rays, and what are the exact ray counts rather than coarse big-$\Theta$ asymptotics?
+  \item \textbf{Fundamental limits.} How many exact chords pin down a $k$-switch history when there is no noise, what happens when a stone grows from $q \ge 3$ minerals instead of two, and how much of a 3D stone can ever be inferred from a single flat lapidary saw cut?
+\end{enumerate}
+
+Because subtle off-by-one window gaps and cancellation tails are easy to fudge on paper, we mechanized the core fixed-scan phase transition, cosine-node band cancellation, quartic constant, and rim-guided design theorems in Lean~4.19 with Mathlib (34 modules, 79 kernel-audited theorems using only standard axioms, plus 8 companion single-cut theorems in Appendix~\ref{app:onecut}).
+
+\section{Why One Rim Reading Beats Sixty-Four Blind Rays}
+Spherical shells simplify cleanly in squared-radius coordinates $x = r^2$, because by Pythagoras a straight ray passing at distance $p$ from the center (squared offset $P = p^2$) cuts through a sphere of squared radius $Y$ along a half-chord of length $\sqrt{Y - P}$. If an outer band of mineral has outer squared radius $Y$ and squared-radius thickness $m = Y - R_{\mathrm{in}}^2 > 0$, subtracting common inner material leaves the single-band half-chord signal
+\begin{equation}
+  S(m, Y, P) = \sqrt{(Y - P)_+} - \sqrt{(Y - P - m)_+},
+\end{equation}
+where $u_+ = \max(u, 0)$. Grazing the band's inner boundary ($P = Y - m$) maximizes this response at $\sqrt{m}$; shooting outside the rim ($P \ge Y$) gives zero, and shooting too deep toward the core ($P \ll Y - m$) makes the two square roots nearly equal so contrast fades. Elementary algebra shows that a ray retains at least a fraction $0 < c \le 1$ of the band's peak contrast, $S(m, Y, P) \ge c\sqrt{m}$, if and only if the rim $Y$ falls inside a narrow visibility window above $P$:
+\begin{equation}
+  P + c^2 m \le Y \le P + F(c)\, m, \qquad F(c) = \left(\frac{1 + c^2}{2c}\right)^2.
+\end{equation}
+
+Notice the trap hidden in that inequality. When a band is thin ($m$ small), its visibility window has width $(F(c) - c^2)m$, which is also tiny. If you do not yet know where the grain's outer rim $Y$ sits inside some range $[L, H]$, a fixed ray grid has no choice: it must step across the entire rim-uncertainty span $H - L$ in tiny \emph{additive} increments sized for the thinnest possible band $a_{\min}$, just to avoid stepping clean over it. Once the rim position is measured to within tolerance $|z - Y| \le e$ (leaving effective rim uncertainty $D = \min(H - L, 2e)$), the additive tax shrinks to $D$, and from there ray spacings can expand \emph{geometrically} by the ratio $F(c)/c^2$ to cover bands up to thickness $b_{\max}$.
+
+\begin{theorem}[Optimal rim-guided and fixed covering recurrence]
+\label{thm:optimal-recurrence}\marginemblem{inlays/margin_dendrite.png}%
+Suppose a terminal band has unknown squared-radius width $m \in [a_{\min}, b_{\max}]$ inside a grain whose outer squared radius $Y \in [L, H]$ ($0 < a_{\min} \le b_{\max} \le L \le H$) is reported as $z$ with $|z - Y| \le e$. For target relative contrast $0 < c \le 1$ and $D = \min(H - L, 2e)$, define
+\begin{equation}
+  x_0 = c^2 a_{\min} - D, \qquad
+  x_{j+1} = x_j + (F(c) - c^2)\max\!\left\{a_{\min},\, x_j / c^2\right\}.
+\end{equation}
+An $n$-ray design achieves relative contrast $c$ for every $(Y, m) \in [L, H] \times [a_{\min}, b_{\max}]$ if and only if $x_n \ge c^2 b_{\max}$, realized by placing $P_j = \max(L, z - e) - \min(c^2 b_{\max}, x_j)$ for $j = 1, \dots, n$. The recurrence advances additively by $(F(c) - c^2)a_{\min}$ while $x_j < c^2 a_{\min}$ and multiplies by $F(c)/c^2$ thereafter; in particular, with an exact rim reading ($e = 0$), feasibility reduces to $b_{\max} \le (F(c)/c^2)^n a_{\min}$.
+\end{theorem}
+
+\begin{corollary}[Three guided versus sixty-seven blind rays]
+Over a 100-fold band-thickness range ($a_{\min} = 1$, $b_{\max} = 100$) with outer rim $Y \in [100, 184]$ and half-peak target contrast $c = 1/2$ (additive stride $21/16$, geometric multiplier $25/4$), measuring the outer rim first cuts the \emph{exact} minimum budget from \textbf{67 fixed rays} (64 additive steps across the 84 units of rim uncertainty plus 3 geometric steps) down to \textbf{3 rim-guided rays}.
+\end{corollary}
+
+To verify that this gap is not an artifact of contrived intervals, we certified 65 simulated competing-grain pairs as exact dyadic rationals inside the Lean kernel: \emph{any} 64 fixed ray offsets drop below $3.1\%$ of peak contrast on at least one pair, whereas a single ray aimed from the outer rim report captures nearly $99\%$ of peak contrast across all 65 pairs, even with small rim measurement error.
+
+\section{How Thin Alternating Bands Hide From Straight Beams}
+A single uncompensated band decays gently with depth, like $m / \sqrt{d}$. Multiple switches are far sneakier: if two competing schedules disagree across a packet of width $m$ sliced into $k$ alternating sub-bands, any ray passing at distance $d \gg m$ deeper than the packet cuts through all $k$ sub-bands at nearly the same angle, so positive and negative phase differences cancel. Choosing the internal switch points at the Chebyshev/Uhrig cosine nodes $u_j = (1 - \cos(j\pi/k))/2$ ($j = 0, \dots, k$) cancels the first $k - 1$ polynomial moments of the packet while costing at most $k$ switches per schedule ($k - 1$ shared internal switches, plus the entry boundary for one schedule and the exit boundary for the other).
+
+\begin{theorem}[Moment cancellation and algebraic tail bound]
+\label{thm:tail}
+For every integer $k \ge 1$, alternating signs across $u_j = (1 - \cos(j\pi/k))/2$ annihilate all powers $u_j^p$ for $0 \le p < k$. Consequently, the normalized half-chord difference $R_k(m, d)$ of the resulting $k$-piece packet vanishes outside the packet ($d \le 0$) and obeys, for all $0 < m \le d$,
+\begin{equation}
+  |R_k(m, d)| \le 2k\sqrt{d}\left(\frac{m}{d}\right)^k.
+\end{equation}
+\end{theorem}
+
+Formalizing asymptotic Taylor remainders in a proof assistant is notoriously tedious; we sidestep calculus entirely. Setting $v = (m/d)u_i \in [0, 1]$ and $b = 1 - \sqrt{1 - v}$, the exact quadratic identity $2b = v + b^2$ rewrites any monomial $v^j b^p$ into terms of higher weighted degree $2j + p$. Iterating that substitution terminates cleanly at pure powers $v^j$ with $j < k$ (which sum to zero by moment cancellation) plus degree-$k$ terms bounded directly by $(m/d)^k$.
+
+\section{The $a = 2k$ Sampling Phase Transition}
+Now put the whole grain together. In real hydrothermal pockets, outer bands often thin out as a stone matures: growing onto a larger sphere spreads a fixed pulse of mineral across more surface area, and clogging feeder throats slow delivery late in life. We capture that slowdown with a power-law growth clock mapping remaining chemical dose $t$ (measured inward from the final rim $t = 0$) to normalized squared depth $x = t^a$ ($a \ge 1$), above an inner seed core extending squared depth to $(1 + \rho)T$ ($\rho > 0$). Here $a = 1$ gives uniform steps in squared radius, $a = 2$ gives constant radial coating speed, and larger $a$ produces broad early layers deep in the stone topped by progressively finer bands near the rim.
+
+Rescaling inverse dose resolution $U = 1/\delta \ge 1$ so the growth zone spans $[0, T]$ with $T = U^a$ and minimum disagreement dose $1$, any two $k$-switch histories differing on signed bands $\{(l_i, h_i, \sigma_i)\}$ ($\sigma_i \in \{\pm 1\}$) with total dose disagreement $\sum_i (h_i^{1/a} - l_i^{1/a}) \ge 1$ produce the half-chord difference
+\begin{equation}
+  \mathrm{read}(bs, z) = \sum_i \sigma_i \left(\sqrt{(z - l_i)_+} - \sqrt{(z - h_i)_+}\right).
+\end{equation}
+(In physical sphere coordinates $R_0 < R$ with $\Delta = R^2 - R_0^2$ and ray impact parameter $p$, $z = T(R^2 - p^2)/\Delta$, $\rho = R_0^2/\Delta$, and scaled threshold $c$ corresponds to physical chord difference $2\sqrt{\Delta}\, c\, \delta^{a/2}$.) Define the three-regime rate function
+\begin{equation}
+  F_{a,k}(U) =
+  \begin{cases}
+    U^{(2k - a)/(2k - 1)}, & 1 \le a < 2k,\\[2pt]
+    1 + a \log U, & a = 2k,\\[2pt]
+    1 + \log(1 + a \log U), & a > 2k.
+  \end{cases}
+\end{equation}
+
+\begin{theorem}[Sampling phase transition]
+\label{thm:transition}\marginemblem{inlays/margin_jewel.png}%
+For every growth exponent $a \ge 1$, switch budget $k \ge 1$, and seed ratio $\rho > 0$, there exists $c_0 > 0$ such that for every threshold $0 < c \le c_0$, constants $A, B > 0$ (independent of $U$) bracket the minimum fixed ray count across all $U \ge 1$:
+\begin{enumerate}
+  \item \emph{Lower bound:} Any fixed set of $n$ ray offsets in $[0, (1+\rho)U^a]$ separating every admissible $k$-switch pair at threshold $c$ requires $n \ge A\, F_{a,k}(U)$.
+  \item \emph{Upper bound:} There exists a fixed set of $n \le B\, F_{a,k}(U)$ ray offsets in $[0, (1+\rho)U^a]$ separating every admissible $k$-switch pair at threshold $c$.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Why $a = 2k$ is the tipping point.}
+Two competing geometric effects fight each other as you move deeper from the rim ($y \ge 1$). Deeper in the stone, one unit of chemical dose spans a wider squared-depth band $m \asymp y^{(a-1)/a}$, which resists cancellation; on the other hand, a ray sitting distance $H$ away suffers Theorem~\ref{thm:tail}'s $k$-band cancellation $\sqrt{H}(m/H)^k$. Setting $\sqrt{H}(m/H)^k \asymp 1$ reveals how far apart consecutive probe clusters can safely sit at depth $y$:
+\begin{equation}
+  H \asymp y^r, \qquad r = \frac{2k(a-1)}{a(2k-1)}.
+\end{equation}
+Everything hinges on whether step size $y^r$ grows slower than, proportional to, or faster than depth $y$ itself---and $r = 1$ happens at $a = 2k$. For $a < 2k$ ($r < 1$), steps lag behind depth and you pay a polynomial number of rays; at $a = 2k$ ($r = 1$), ray depths march geometrically ($\Theta(\log U)$ rays); for $a > 2k$ ($r > 1$), step sizes square-accelerate and cover the stone in $\Theta(\log\log U)$ clusters. To prevent thin outer bands from corrupting deeper readings in the upper bound, each depth anchor places $k + 2$ disjoint probe windows (of $3^k + 1$ rays each): since $k$-switch histories create at most $k + 1$ signed runs, pigeonhole guarantees at least one clean window free of later bands, inside which an iterated differential operator strips away earlier sign reversals one by one.
+
+\begin{theorem}[Robustness to bounded detector noise]
+\label{thm:decoder}
+Under the hypotheses of Theorem~\ref{thm:transition}:
+\begin{enumerate}
+  \item \emph{Noisy equivalence:} Two ideal scan vectors remain distinguishable under arbitrary per-ray detector noise strictly below $c/2$ if and only if some ray separates them by at least $c$; thus the exact same three scaling regimes govern bounded-error detection.
+  \item \emph{Imperfect templates:} A stored template within $\ell_\infty$ error $r$ of the true scan beats every rival template separated by more than $r + 2\varepsilon$ under noise $\le \varepsilon$.
+  \item \emph{Continuous-scan ceiling:} Disagreement confined to the final unit of dose peaks at scaled reading \emph{exactly} $1$ over all real ray positions, so the fixed finite scan guaranteed by Theorem~\ref{thm:transition} sacrifices at most a constant factor $c_0$ against an idealized continuous sweep.
+\end{enumerate}
+\end{theorem}
+
+\section{An Exact Ray Count at the Quartic Clock ($a = 4$)}
+Asymptotic $\Theta(\cdot)$ rates hide constant factors, so it helps to pin down one critical transition completely. The simplest cancelling packet is an equal-half doublet ($k = 2$: half $+1$, half $-1$ over width $m = (u+1)^a - u^a$ at depth $x = u^a$), whose critical clock is $a = 2k = 4$. Rationalizing its three-square-root difference twice yields the algebraic identity
+\begin{equation}
+  D_m(d)(p + q)(q + r)(p + r) = \frac{m^2}{2},
+\end{equation}
+for $p = \sqrt{d}$, $q = \sqrt{d - m/2}$, $r = \sqrt{d - m}$, trapping the signal tightly between $256 D_m(d)^2 (d - m)^3 \le m^4 \le 256 D_m(d)^2 d^3$ and exposing the exact base of the logarithm:
+
+\begin{theorem}[Exact quartic base]
+\label{thm:quartic}
+For $0 < c \le 1/64$, set $B = 1 + c^{-2/3}$. Across any squared-depth range $[0, T]$ ($T \ge 1$), the minimum number of fixed rays $N(T, c)$ detecting every translated equal-half doublet at scaled threshold $c$ satisfies
+\begin{equation}
+  T \le B^n \implies N(T, c) \le n + 4, \qquad
+  N(T, c) \le n \implies T \le 16 B^n.
+\end{equation}
+At $c = 1/64$, the base is $B = 17$: covering a depth range of $17^{n+1}$ always costs more than $n$ rays and never more than $n + 5$.
+\end{theorem}
+
+\begin{remark}[Why normalizing to each band's own peak erases the transition]
+Theorem~\ref{thm:transition} measures contrast against the global worst-case scale $\delta^{a/2}$ (set by the thinnest rim band). If instead an instrument demands a fixed fraction $\theta \in (0, 1)$ of \emph{each doublet's own local peak} $\sqrt{m/2}$ regardless of how thick deep bands become, the visibility window shrinks to constant width in $z^{1/a}$ everywhere, requiring $\Theta(1/\delta)$ rays for every clock $a \ge 1$.
+\end{remark}
+
+\section{Opposite Stones, Exact Chords, and Multi-Mineral Palettes}
+\label{sec:complements}
+Three companion analytical and numerical results round out how much history finished stones can hide or reveal.
+
+\paragraph{How two 94\%-opposite stones fool central scans.}
+Here is the construction behind our opening example. Take any $d$ continuous scalar measurements on $n$ competing grains sharing total chemical budget $M$. Map points $z = (z_0, \dots, z_d)$ on the unit sphere $S^d$ to $d + 1$ pulse masses $M z_j^2$, assigning phase $A$ when $z_j > 0$ and phase $B$ when $z_j < 0$. Passing through $z_j = 0$ deletes a zero-mass pulse continuously, and negating $z \mapsto -z$ flips $A \leftrightarrow B$ at every instant of cumulative dose. By the Borsuk--Ulam theorem \citep{pinkus1976,cheze2017}, some antipodal pair gives identical values on all $d$ measurements using at most $d$ switches! On three unequal spheres, matching all per-grain $A$/$B$ inventories ($2n - 1 = 5$ independent constraints, which automatically fixes all final radii) plus central $A$-chord path lengths ($1$ shared radial-thickness constraint) takes $d = 6$ switches---7 pulses. Damped Newton continuation finds the explicit \texttt{ABABABA}/\texttt{BABABAB} pair matching every radius, inventory, and central ray to machine precision ($\le 10^{-12}$) while disagreeing on $94.3\%$ of newly deposited 3D volume (independently confirmed by Chebyshev boundary collocation).
+
+\paragraph{When exact chords pin the schedule down ($k$ vs.\ $k+1$).}
+Borsuk--Ulam says any $k$ continuous measurements can be fooled by $k$-switch binary schedules. Conversely, in the noiseless ideal limit, \emph{any} $k + 1$ distinct phase-$A$ chords passing through the seed of a single grain determine the entire schedule uniquely: a $k$-switch radial difference changes sign at most $k$ times, and the Abel kernels $(x - a_j)^{-1/2}$ form a Chebyshev system by Rolle's theorem, so no nonzero combination can vanish on $k + 1$ offsets. Numerical tests confirm six-ray collisions (separating cleanly on a seventh ray), seven-ray Newton recovery, and stable outside-in layer peeling across noisy 128-ray scans.
+
+\paragraph{A topological surprise for $q$ minerals (prime powers vs.\ $q = 6$).}
+What if a stone alternates among $q$ minerals instead of two, and we look for $q$ schedules that disagree at every moment while producing the same $d$ continuous readings (allowing up to $N = d(q - 1)$ switches)? Letting a regular group $G$ of order $q$ permute the mineral labels freely reduces existence of an unfooled instrument to a $G$-equivariant map from the schedule complex $H$ into the sphere $S(W^d)$, where $W = \{x \in \mathbb{R}^G : \sum_g x_g = 0\}$:
+\begin{itemize}
+  \item \emph{Prime-power palettes ($q = 2, 3, 4, 5, 7, 8, 9, \dots$):} Taking $G = (\mathbb{Z}/p)^r$ and mapping the $(N+1)$-fold join $G^{*(N+1)} \to H$, \citet{volovikov1996}'s equivariant theorem forbids any $G$-map into $S(W^d)$---every $d$-measurement continuous instrument is fooled.
+  \item \emph{Composite non-prime-power palettes ($q = 6, 10, 12, \dots$):} Because $S(W^d)$ is $(N-2)$-connected and $\dim H = N$, only one primary obstruction $o \in H_G^N(H; \pi_{N-1}(S(W^d)))$ stands in the way (for $N - 1 \ge 4$). Every Sylow $p$-subgroup $P \lneq G$ has at least two mineral orbits, leaving a fixed direction $W^P \neq \{0\}$ and killing $[G : P]\, o = 0$ by transfer \citep{ozaydin1987}. Since $\gcd_{p \mid q} [G : P] = 1$, $o = 0$: paradoxically, a 6-mineral system admits an unfooled continuous instrument at the natural switch budget where 4- and 5-mineral systems cannot! (Unlike necklace splitting \citep{alon1987}, no additivity is assumed; the $q = 6$ proof guarantees topological existence rather than an explicit formula.)
+\end{itemize}
+
+\section{Relation to Prior Work}
+Table~\ref{tab:prior-art} situates each piece of the analysis. Individual spherical-shell chord profiles \citep{arbutina2012}, piecewise-constant Abel inversion \citep{deutsch1989}, greedy interval hitting \citep{gyarfas1985}, two-stage adaptive change-point probing \citep{lan2009,barkan2013}, geometric scale grids \citep{morello2020,masson2019}, Uhrig dynamical-decoupling cosine nodes \citep{uhrig2008}, Chebyshev super-resolution bounds \citep{eftekhari2021}, and the exact Haar--Abel two-band response \citep{ayache2009} are well established, alongside statistical minimax multiscale scanning \citep{pohlmann2023,proksch2018,boysen2008} and Abel stability estimates \citep{zhang2018,bayev2007}. What appears to be new here is putting them together to establish the sharp $a = 2k$ three-regime fixed-scan transition for arbitrary $k$-switch histories and the exact quartic base $1 + c^{-2/3}$, verified end-to-end in Lean~4.
+
+\begin{table}[h]
+\centering
+\caption{Key Lean-verified theorems in \texttt{lean/growth-order/} (79 audited declarations).}
+\label{tab:lean-map}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Lean Declaration & File \\
+\midrule
+Chord bounds \& visibility window & \texttt{signal\_le\_peak}, \texttt{visible\_iff} & \texttt{Chord.lean} \\
+Optimal rim-guided recurrence & \texttt{robust\_iff}, \texttt{reach\_formula} & \texttt{Optimal.lean}, \texttt{Cost.lean} \\
+67 blind vs.\ 3 rim-guided rays & \texttt{three\_vs\_sixty\_seven} & \texttt{Cost.lean} \\
+65-pair exact dyadic certificate & \texttt{fixed64}, \texttt{guided1} & \texttt{Certificate.lean} \\
+Cosine moment cancellation & \texttt{cos\_cancel}, \texttt{moment} & \texttt{Moments.lean} \\
+Algebraic $k$-band tail bound & \texttt{GrowthOrder.Packets.tail} & \texttt{Tail.lean} \\
+Doublet recurrence \& rates & \texttt{doublet\_budget}, \texttt{quartic\_budget} & \texttt{Budget.lean}, \texttt{Gaps.lean} \\
+Sharp quartic base $1 + c^{-2/3}$ & \texttt{quartic\_threshold}, \texttt{quartic\_window} & \texttt{Quartic.lean} \\
+Full $a = 2k$ phase transition & \texttt{GrowthOrder.Layers.transition} & \texttt{Transition.lean} \\
+Noisy equivalence \& decoder gap & \texttt{robust\_transition}, \texttt{decoder\_gap} & \texttt{Decoder.lean} \\
+Continuous-scan benchmark & \texttt{continuous\_scan}, \texttt{terminal\_witness} & \texttt{Decoder.lean} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Established building blocks vs.\ new results.}
+\label{tab:prior-art}
+\small
+\begin{tabular}{@{}p{0.29\textwidth}p{0.31\textwidth}p{0.34\textwidth}@{}}
+\toprule
+Component & Precedent & Contribution here \\
+\midrule
+Shell half-chord response & \citet{arbutina2012} & Geometric building block \\
+Two-band Haar--Abel decay & \citet{ayache2009} & Uniform fixed design across all depths \\
+Alternating cosine nodes & \citet{uhrig2008} & Calculus-free $2b = v + b^2$ proof in Lean~4 \\
+Rim-first adaptive probing & \citet{lan2009,barkan2013} & Exact finite add-then-multiply recurrence \\
+$a = 2k$ transition \& base $1+c^{-2/3}$ & Not found in literature review & Matching lower and upper bounds in Lean~4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Code and verification.}
+The Lean~4.19 proofs live in \texttt{lean/growth-order/} (79 theorems, Table~\ref{tab:lean-map}) and \texttt{lean/one-cut/} (8 theorems). Reproducible JavaScript, Python, and Rust checks reside in \texttt{artifacts/growth-order/} and \texttt{artifacts/one-cut/}.
+
+\appendix
+\section{What One Flat Saw Cut Cannot Tell You}
+\label{app:onecut}
+A natural lapidary follow-up is whether physically sawing a stone in half reveals the uncut 3D interior behind the blade. Modeling a normal-advancing growth front by the unit-speed Lipschitz condition $|S(x) - S(y)| \le \mathrm{dist}(x, y)$ observed on a planar cut face $P$, a companion Lean~4 formalization proves the classical McShane--Whitney envelope $\mathrm{early}(y) \le S(y) \le \mathrm{late}(y)$, where $\mathrm{early}(y) = \sup_{x\in P}(S(x) - d(x,y))$ and $\mathrm{late}(y) = \inf_{x\in P}(S(x) + d(x,y))$: any interior point $y$ whose growth trajectory crosses $P$ must take one of the two endpoint values $\{\mathrm{early}(y), \mathrm{late}(y)\}$ (determined by a single constant bit per connected component where $\mathrm{early} < \mathrm{late}$, and uniquely pinned down if the trajectory hits two opposite saw faces), whereas reflection across $P$ rules out single-face recovery without extra assumptions. Testing that bound on simulated mineral slabs exposes the catch in 3D: even an oracle allowed to pick whichever of $\{\mathrm{early}(y), \mathrm{late}(y)\}$ is closer scores only $33\%$, because most interior growth lines curve toward pocket walls without ever crossing the saw plane.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\vspace{1.2em}
+\begin{center}
+  \includegraphics[width=2.85in]{inlays/tailpiece.png}
+\end{center}
+\end{document}

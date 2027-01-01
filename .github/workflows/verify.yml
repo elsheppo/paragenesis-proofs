@@ -1,0 +1,170 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lean-growth-order:
+    name: Lean 4 (Growth Order, 79 theorems)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lean/growth-order
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch pinned toolchain and Mathlib cache
+        run: |
+          lake exe cache get || (
+            MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
+            lake build Cache.Main
+            lake env lean --run .lake/packages/mathlib/Cache/Main.lean get \
+              Mathlib.Data.Real.Sqrt Mathlib.Data.Fintype.Pigeonhole \
+              Mathlib.Tactic.Linarith Mathlib.Tactic.Positivity Mathlib.Tactic.Ring \
+              Mathlib.Tactic.NormNum Mathlib.Tactic.FieldSimp \
+              Mathlib.Analysis.Convex.SpecificFunctions.Basic \
+              Mathlib.Analysis.Calculus.Deriv.MeanValue \
+              Mathlib.Analysis.SpecialFunctions.Pow.Deriv \
+              Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+          )
+      - name: Build and run --trust=0 axiom audit
+        run: ./verify.sh
+
+  lean-one-cut:
+    name: Lean 4 (One-Cut, 8 theorems)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lean/one-cut
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch pinned toolchain and Mathlib cache
+        run: |
+          lake exe cache get || (
+            MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
+            lake build Cache.Main
+            lake env lean --run .lake/packages/mathlib/Cache/Main.lean get \
+              Mathlib.Topology.MetricSpace.Lipschitz \
+              Mathlib.Topology.MetricSpace.HausdorffDistance \
+              Mathlib.Topology.Connected.Basic \
+              Mathlib.Tactic.Linarith
+          )
+      - name: Build and run --trust=0 axiom audit
+        run: ./verify.sh
+
+  growth-order-and-pore-influence:
+    name: Growth Order (JS/Python) & Pore Influence (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Growth Order JS and Python checks
+        working-directory: artifacts/growth-order
+        run: |
+          node --test test.mjs *.test.mjs
+          python3 resolution.py > /dev/null
+          python3 aperture.py > /dev/null
+      - name: Run Pore Influence rational checks
+        working-directory: artifacts/pore-influence
+        run: python3 checks.py
+
+  causal-matter:
+    name: Causal Matter (Rust)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: artifacts/causal-matter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: artifacts/causal-matter
+      - name: Run library unit tests
+        run: cargo test --release --lib
+
+  papers-pdf:
+    name: Build LaTeX PDFs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile 01-growth-order
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: main.tex
+          working_directory: papers/01-growth-order
+          args: -pdf -interaction=nonstopmode -halt-on-error -file-line-error
+      - name: Compile 02-causal-matter-lazy
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: main.tex
+          working_directory: papers/02-causal-matter-lazy
+          args: -pdf -interaction=nonstopmode -halt-on-error -file-line-error
+      - name: Compile 03-causal-matter-skip
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: main.tex
+          working_directory: papers/03-causal-matter-skip
+          args: -pdf -interaction=nonstopmode -halt-on-error -file-line-error
+      - name: Compile 04-pore-influence
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: main.tex
+          working_directory: papers/04-pore-influence
+          args: -pdf -interaction=nonstopmode -halt-on-error -file-line-error
+      - name: Compile 01-growth-order (illuminated)
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: illuminated.tex
+          working_directory: papers/01-growth-order
+          args: -pdf -interaction=nonstopmode -halt-on-error -file-line-error
+      - name: Compile 02-causal-matter-lazy (illuminated)
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: illuminated.tex
+          working_directory: papers/02-causal-matter-lazy
+          args: -pdf -interaction=nonstopmode -halt-on-error -file-line-error
+      - name: Compile 03-causal-matter-skip (illuminated)
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: illuminated.tex
+          working_directory: papers/03-causal-matter-skip
+          args: -pdf -interaction=nonstopmode -halt-on-error -file-line-error
+      - name: Compile 04-pore-influence (illuminated)
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: illuminated.tex
+          working_directory: papers/04-pore-influence
+          args: -pdf -interaction=nonstopmode -halt-on-error -file-line-error
+      - name: Stage compiled PDFs
+        run: |
+          mkdir -p built-pdfs
+          cp papers/01-growth-order/main.pdf built-pdfs/01-growth-order.pdf
+          cp papers/02-causal-matter-lazy/main.pdf built-pdfs/02-causal-matter-lazy.pdf
+          cp papers/03-causal-matter-skip/main.pdf built-pdfs/03-causal-matter-skip.pdf
+          cp papers/04-pore-influence/main.pdf built-pdfs/04-pore-influence.pdf
+          cp papers/01-growth-order/illuminated.pdf built-pdfs/01-growth-order-illuminated.pdf
+          cp papers/02-causal-matter-lazy/illuminated.pdf built-pdfs/02-causal-matter-lazy-illuminated.pdf
+          cp papers/03-causal-matter-skip/illuminated.pdf built-pdfs/03-causal-matter-skip-illuminated.pdf
+          cp papers/04-pore-influence/illuminated.pdf built-pdfs/04-pore-influence-illuminated.pdf
+      - name: Upload PDFs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: papers-pdf
+          path: built-pdfs/*.pdf
+          retention-days: 30

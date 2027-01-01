@@ -1,0 +1,21 @@
+CUDA builds used nvcc -O3 -arch=native --fmad=false carpet.cu -o carpet
+Kernel time includes all CUDA collapse passes, excludes compilation, startup, host transfer and Rust evolution.
+Each run uses 1768 sites and FP64. All devices used Colab.
+Seed 3
+levels   RTX PRO 6000 Blackwell ms      A100-SXM4-40GB ms
+12       0.502816                       0.500736
+22       280.781281                     -
+26       4625.528809                    909.149170
+30       76264.991211                   -
+32       -                              59841.449097
+Both 12 and 26 tables were byte-identical on the two devices. See SHA256SUMS.
+Additional depth 26 A100-SXM4-40GB tables
+seed                   kernel ms
+0                      908.383240
+5                      893.455383
+1234                   893.529114
+77331                  893.795349
+347563                 893.834229
+888888                 893.867004
+526816350395           893.825012
+18446744073709551615   893.789185

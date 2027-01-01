@@ -1,0 +1,123 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage[round]{natbib}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Which Small Passages Steer a Whole Stone?\\[0.25em]
+{\large Static Adjoint Screening, Simultaneous Restriction Bounds, and One-Bit Growth Memory}}
+\author{Shep Bryan\\\texttt{https://github.com/elsheppo/paragenesis-proofs}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Suppose you are guiding a 3D hydrothermal deposit mid-growth and want the next mineral pulse to land more heavily in one pocket and less in another. Searching by trial-and-error 3D simulation is far too slow, and pinching the highest-flow passage fails because raw flux has no sign: blocking a busy throat can starve your target chamber, or force fluid down a side detour that dumps \emph{more} mineral into it. We show that two static linear solves on the pore network score every candidate passage in under half a second with the exact sign and first-order magnitude of regional capture change, and 16 throats selected on a coarse preview steer all eight quadrant tests cleanly when replayed at $8\times$ finer resolution. Using Loewner-order inversion, just four static solves bound \emph{every} simultaneous combination of partial clogs in a group---certifying that an entire bottom quarter of low-ranked throats can lose $90\%$ conductance together without nudging the target. Finally, superposing five calibration runs predicts multi-pulse arrival shifts at $0.89$ F1, and a single alternating bit per voxel records $100\%$ of single-step timing shifts in a cut slab.
+\end{abstract}
+
+\section{A Decision an Artist Can Make}
+Restricting a high-flow passage inside a growing porous cavity can starve a distant chamber of mineral, or force fluid around a short detour that sends \emph{more} mineral onto the very wall you tried to starve. Local throat diameter and local flow rate cannot tell those two outcomes apart.
+
+When designing or controlling mineral growth inside a 3D cavity, you often want a simple directional handle: push more of the next pulse into one chamber, or pull mineral away from it, without waiting minutes per guess for a full moving-boundary simulation. Just as important, if hundreds of minor background passages clog slightly along the way, you want to know in advance that they will not undo the edit.
+
+We answer three practical questions that turn slow trial-and-error growth into sub-second static linear algebra:
+\begin{enumerate}
+  \item \textbf{Signed throat ranking in two solves.} Pairing one forward supply solve with one adjoint ``target-hitting probability'' solve scores all $\sim 1{,}900$ candidate throats in $\sim 0.4$\,s with the exact sign and first-order magnitude of regional capture change---and edits chosen on a fast coarse mesh ($0.30$\,mm) transfer directly to a fine mesh ($0.15$\,mm, $8\times$ more voxels) without re-searching.
+  \item \textbf{Certifying hundreds of simultaneous clogs in four solves.} Comparing ``all open'' against ``all pinched'' is unsound because opposing parallel throats can cancel at the endpoints while a partial subset swings capture by $35\%$. Four static solves produce a closed Loewner/Buzano interval guaranteed to trap \emph{every} combination of partial restrictions at once.
+  \item \textbf{Minimal voxel memory for pulse history.} When a finished 3D stone is sliced open, storing just \textbf{1 bit per voxel} (alternating odd/even pulse parity) exposes $100\%$ of single-step arrival delays caused by temporary upstream clogs.
+\end{enumerate}
+
+\section{Why Flow Needs an Adjoint Partner}
+Merge the external chemical feeders into a single source node and view the fluid-filled cavity as an undirected conductance network with throat conductances $g_e > 0$, edge incidence vectors $b_e = e_i - e_j$, and wall-precipitation weights $w \ge 0$ (positive on every connected pocket). Writing $q$ ($0 \le q \le w$) for the precipitation weights inside the artist's target region and $s$ for unit feeder injection, solve two symmetric linear systems on the grounded Laplacian $A$:
+\begin{equation}
+  A = \sum_e g_e b_e b_e^\top + \operatorname{diag}(w), \qquad
+  Au = s, \qquad Az = q.
+\end{equation}
+Each field has a direct physical meaning. In the forward solve $Au = s$, $u$ is chemical potential (normalized so total wall capture is $w^\top u = 1$), so $g_e(u_i - u_j)$ is the flux through throat $e$. In the adjoint solve $Az = q$, $z_i \in [0, 1]$ is the probability that a random diffusing molecule starting at site $i$ eventually precipitates inside the target region rather than on some other wall. The target's share of new mineral is $F = q^\top u = s^\top z$.
+
+\begin{proposition}[Signed steering derivative and exact single-throat shift]
+Reducing throat conductances by $t_e \ge 0$ along perturbation $\alpha$ shifts target capture at rate
+\begin{equation}
+  \left.\frac{d}{d\alpha} q^\top\!\left(A - \alpha\sum_e t_e b_e b_e^\top\right)^{-1} s\right|_{\alpha=0}
+  = \sum_e t_e (u_i - u_j)(z_i - z_j).
+\end{equation}
+For a finite conductance drop $t$ on a single link with grounded effective resistance $R = b^\top A^{-1} b$ ($1 - tR > 0$), the Sherman--Morrison identity \citep{hager1989} gives the exact nonlinear shift
+\begin{equation}
+  F' - F = \frac{t\,(b^\top u)(b^\top z)}{1 - tR}.
+\end{equation}
+\end{proposition}
+
+Look at why the product $(u_i - u_j)(z_i - z_j)$ immediately beats ranking by flux or aperture size. A wide, roaring channel whose two ends both have the same chance of feeding the target ($z_i \approx z_j$) contributes almost zero steering: pinching it just sends fluid around a local loop to the exact same wall. Conversely, a throat bridging a high-probability chamber to a low-probability drain carries a sharp $\Delta z$, and the sign of $\Delta u\,\Delta z$ tells you unambiguously whether pinching it starves the target or deflects fluid \emph{into} it.
+
+\section{Bounding Hundreds of Simultaneous Clogs in Four Solves}
+Suppose hundreds of low-ranked passages might each clog anywhere from $0\%$ to $90\%$ during growth. Why not just check the fully open network $A_0$ against the maximally clogged network $A_1$?
+
+\paragraph{Why ``all open vs.\ all pinched'' is a trap.}
+Imagine two identical parallel gates $(g_L, g_R)$ feeding left and right chambers with unit wall sinks, so the left chamber's share is $c_L/(c_L + c_R)$ where $c_i = g_i/(1 + g_i)$. Starting from $g_L = g_R = 1$, left capture is $50\%$. If \emph{both} gates clog down to $0.1$, left capture is still $50\%$---zero endpoint difference! Yet if only the left gate clogs (or clogs first), left capture plunges to $2/13 \approx 15.4\%$; if only the right clogs, it jumps to $11/13 \approx 84.6\%$ ($\pm 34.6$ percentage points).
+
+Because every partial clog combination $A_\theta$ sits between the maximally clogged operator $A_1 \succ 0$ and the open operator $A_0$ in the Loewner positive-definite order ($0 \prec A_1 \preceq A_\theta \preceq A_0$), two extra linear solves trap \emph{every} subset at once:
+
+\begin{theorem}[Four-solve simultaneous restriction interval]
+\label{thm:group-bound}
+Let $D = A_1^{-1} - A_0^{-1}$ and evaluate $a = s^\top D s$, $b = q^\top D q$, and $m = q^\top D s$ (requiring only two linear solves on $A_1$ beyond $u = A_0^{-1}s$ and $z = A_0^{-1}q$). Every combination of partial restrictions $A_1 \preceq A_\theta \preceq A_0$ simultaneously satisfies
+\begin{equation}
+  \frac{m - \sqrt{ab}}{2} \le F_\theta - F_0 \le \frac{m + \sqrt{ab}}{2}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Matrix inversion reverses Loewner order on positive-definite operators (via $v^\top A^{-1}v = \max_x(2v^\top x - x^\top A x)$), so $T = A_\theta^{-1} - A_0^{-1}$ satisfies $0 \preceq T \preceq D$. Polarizing for any $r > 0$,
+\begin{equation}
+  4r\, q^\top T s = (s + rq)^\top T (s + rq) - (s - rq)^\top T (s - rq),
+\end{equation}
+and bounding the two nonnegative quadratic forms between $0$ and $D$ gives $|q^\top T s - m/2| \le (a/r + rb)/4$. Optimizing over $r > 0$ at $r = \sqrt{a/b}$ yields radius $\sqrt{ab}/2$, a Buzano-type inequality \citep{buzano2022}.
+\end{proof}
+
+On the parallel-gate trap above, Theorem~\ref{thm:group-bound} cleanly brackets every partial clog within $\pm 0.480$, and we verified zero violations across $11{,}664$ exact rational test configurations spanning 16 networks (passive unmodeled sub-pockets reduce identically via Kron Schur complements $K = A_{BB} - A_{BI}A_{II}^{-1}A_{IB}$; \citealt{dorfler2013}). In 3D test cavities, those four solves certify before any growth step that even if the entire bottom quarter of throats ($\sim 470$ passages) loses $90\%$ conductance simultaneously, regional capture shifts by less than a third of a percentage point.
+
+\section{Coarse-to-Fine Art Direction and One-Bit Growth Memory}
+Does a static two-solve plan survive actual 3D moving-boundary mineral growth---with curvature, kinetic texture, and closing pores---and can an edit be chosen on a fast coarse preview? We ranked $\sim 1{,}900$ candidate membranes across four 3D cavities at $0.30$\,mm resolution ($\sim 0.43$\,s per solve pair), selected the top 16 throats for ``more'' and top 16 for ``less'' in each target quadrant, and replayed those exact geometric plans at $0.15$\,mm ($8\times$ more voxels) with zero re-ranking. Table~\ref{tab:transfer} shows the result: all \textbf{8 of 8} directed plans steered fine-grid mineral volume and share in the requested direction, outperforming both random edits and unsigned high-flow pinching (which repeatedly pushed deposition in the wrong direction whenever blocking a busy throat starved the target instead of deflecting flow into it), while pinching the entire bottom quarter barely registered.
+
+\begin{table}[h]
+\centering
+\caption{Coarse-to-fine ($0.30 \to 0.15$\,mm, $8\times$ voxels) 3D moving-boundary steering transfer.}
+\label{tab:transfer}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Cavity \& target pocket & Unedited share & 16 throats (more) & 16 throats (less) & Bottom quarter \\
+\midrule
+Pocket A (upper-right) & 20.534\% & $+0.607$ & $-2.488$ & $+0.055$ (468) \\
+Pocket B (upper-left)  & 43.736\% & $+1.436$ & $-1.712$ & $+0.154$ (469) \\
+Pocket C (lower-right) & 27.633\% & $+1.101$ & $-0.734$ & $+0.162$ (471) \\
+Pocket D (lower-left)  &  5.208\% & $+0.178$ & $-0.519$ & $-0.012$ (475) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Predicting and recording multi-pulse timing shifts in 1 bit.}
+Suppose temporary clogs turn on and off across a $T$-pulse schedule, delaying when mineral reaches certain voxels. Running just $T + 1 = 5$ single-interruption calibration trajectories and adding their shifts linearly, $\widehat{Y}_t(S) = Y_t(\varnothing) + \sum_{i\in S, i\le t}[Y_t(\{i\}) - Y_t(\varnothing)]$ (whose error is bounded by the sum of pairwise mixed second differences $\sum_{i<j\in S} B_{ij}$), predicts voxel-level arrival shifts across 44 unseen multi-interruption schedules on four held-out stones at \textbf{0.89 F1} (\textbf{0.74 F1} on final solid occupancy). And how many bits must each voxel store during growth so a final saw cut reveals every place where arrival slipped by up to $L$ pulses? Repeating $L + 1$ cyclic passive labels is necessary and sufficient---and because single-pulse interruptions shift arrival by lag $L = 1$ across all four held-out fine-grid stones, \textbf{1 bit per voxel} (simply tagging odd pulses \texttt{1} and even pulses \texttt{0}, like natural light/dark agate banding) exposes $100\%$ of the timing shifts.
+
+\section{Relation to Prior Work}
+Individually, Sherman--Morrison rank-one updates \citep{hager1989}, electrical/flow disruption sensitivity \citep{disrupt2013}, Buzano inner-product bounds \citep{buzano2022}, and Kron network reduction \citep{dorfler2013} are classical tools. Combining them here gives a practical, zero-trajectory four-solve steering and pruning certificate for 3D moving-boundary mineral design, paired with coarse-to-fine transfer validation and minimal 1-bit pulse memory.
+
+\paragraph{Code and verification.}
+The standalone exact-rational verification suite ($11{,}664$ network checks), full derivations, and 3D steering reports live in \texttt{artifacts/pore-influence/}.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}
